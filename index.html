@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chronic Disease Management Pre-Assessment</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        #quiz-container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            max-width: 600px;
+            width: 90%;
+            text-align: center;
+        }
+        h2 { color: #2c3e50; margin-bottom: 20px; font-size: 1.2rem; min-height: 3em; }
+        .option-btn {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 2px solid #3498db;
+            background-color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background-color 0.3s;
+            text-align: left;
+            outline: none;
+        }
+        /* Visual Feedback States */
+        .correct {
+            background-color: #d4edda !important;
+            border-color: #28a745 !important;
+            color: #155724 !important;
+            font-weight: bold;
+        }
+        .incorrect {
+            background-color: #f8d7da !important;
+            border-color: #dc3545 !important;
+            color: #721c24 !important;
+        }
+        /* Disable hover effects once answered */
+        .disabled {
+            pointer-events: none;
+        }
+
+        #progress {
+            font-size: 0.9rem;
+            color: #7f8c8d;
+            margin-bottom: 10px;
+        }
+        #result-container { display: none; }
+        .score-text { font-size: 2.5rem; font-weight: bold; color: #27ae60; margin: 10px 0; }
+        .workshop-title { font-size: 0.8rem; color: #95a5a6; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+
+<div id="quiz-container">
+    <div class="workshop-title">Advanced Clinical Updates Workshop</div>
+    <div id="quiz-content">
+        <div id="progress">Question 1 of 10</div>
+        <h2 id="question-text">Loading question...</h2>
+        <div id="options-container"></div>
+    </div>
+
+    <div id="result-container">
+        <h2>Assessment Complete</h2>
+        <p>Your final score is:</p>
+        <div class="score-text" id="score-display">0/10</div>
+        <p id="feedback-msg"></p>
+        <button class="option-btn" style="text-align:center; background-color:#3498db; color:white;" onclick="location.reload()">Restart Quiz</button>
+    </div>
+</div>
+
+<script>
+    const quizData = [
+        {
+            q: "Which clinical feature most strongly suggests a diagnosis of LADA?",
+            o: ["Immediate requirement for insulin", "Presence of GAD autoantibodies", "Significant central obesity", "Age of onset before 20 years"],
+            a: 1
+        },
+        {
+            q: "What is the recommended starting dose for initiating basal insulin in T2DM?",
+            o: ["0.5 units/kg", "10 units daily or 0.1–0.2 units/kg", "20 units daily regardless of weight", "Premixed 30/70 twice daily"],
+            a: 1
+        },
+        {
+            q: "Which class of medication is preferred for proven CV benefit in T2DM with ASCVD?",
+            o: ["Sulfonylureas", "DPP-4 Inhibitors", "GLP-1 RA or SGLT2 Inhibitors", "Meglitinides"],
+            a: 2
+        },
+        {
+            q: "Primary LDL-C target for high-risk diabetic patients?",
+            o: ["< 3.0 mmol/L", "< 2.6 mmol/L", "< 1.8 mmol/L", "No specific target"],
+            a: 2
+        },
+        {
+            q: "What defines a 'Hypertensive Emergency'?",
+            o: ["BP > 180/120 without symptoms", "BP > 160/100 in pregnancy", "Acute BP elevation with end-organ damage", "Sudden spike due to non-compliance"],
+            a: 2
+        },
+        {
+            q: "First-line pharmacological treatment for GDM when lifestyle fails?",
+            o: ["Metformin", "Glibenclamide", "Insulin", "SGLT2 Inhibitors"],
+            a: 2
+        },
+        {
+            q: "Which best describes 'Diabulimia'?",
+            o: ["Excessive exercise", "Intentional insulin omission for weight loss", "Binge eating then vomiting", "Needle phobia"],
+            a: 1
+        },
+        {
+            q: "Which factor is most strongly associated with Thyroid Eye Disease (TED) severity?",
+            o: ["High iodine intake", "Sedentary lifestyle", "Smoking", "Caffeine consumption"],
+            a: 2
+        },
+        {
+            q: "GINA recommendation for preferred reliever in Step 1 & 2 Adult Asthma?",
+            o: ["SABA alone", "LABA alone", "Low-dose ICS-formoterol as needed", "Oral corticosteroids"],
+            a: 2
+        },
+        {
+            q: "Effective management of periodontal disease may reduce HbA1c by approximately:",
+            o: ["0.1%", "0.4%", "1.0%", "It has no effect"],
+            a: 1
+        }
+    ];
+
+    let currentQuestion = 0;
+    let score = 0;
+
+    function loadQuestion() {
+        const qText = document.getElementById("question-text");
+        const optionsContainer = document.getElementById("options-container");
+        const progress = document.getElementById("progress");
+
+        progress.innerText = `Question ${currentQuestion + 1} of ${quizData.length}`;
+        qText.innerText = quizData[currentQuestion].q;
+        optionsContainer.innerHTML = "";
+
+        quizData[currentQuestion].o.forEach((option, index) => {
+            const btn = document.createElement("button");
+            btn.innerText = option;
+            btn.classList.add("option-btn");
+            btn.id = "opt-" + index;
+            btn.onclick = () => handleAnswer(index);
+            optionsContainer.appendChild(btn);
+        });
+    }
+
+    function handleAnswer(selectedIndex) {
+        const correctIndex = quizData[currentQuestion].a;
+        const optionsContainer = document.getElementById("options-container");
+        const buttons = optionsContainer.getElementsByClassName("option-btn");
+
+        // Disable all buttons to prevent multiple clicks
+        for (let btn of buttons) {
+            btn.classList.add("disabled");
+        }
+
+        // Highlight logic
+        if (selectedIndex === correctIndex) {
+            document.getElementById("opt-" + selectedIndex).classList.add("correct");
+            score++;
+        } else {
+            document.getElementById("opt-" + selectedIndex).classList.add("incorrect");
+            document.getElementById("opt-" + correctIndex).classList.add("correct");
+        }
+        
+        // Wait 1.5 seconds before moving to the next question
+        setTimeout(() => {
+            currentQuestion++;
+            if (currentQuestion < quizData.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }, 1500);
+    }
+
+    function showResults() {
+        document.getElementById("quiz-content").style.display = "none";
+        const resultContainer = document.getElementById("result-container");
+        resultContainer.style.display = "block";
+        document.getElementById("score-display").innerText = `${score} / ${quizData.length}`;
+        
+        let message = "";
+        if(score >= 8) message = "Excellent! You have a strong baseline knowledge of the latest clinical guidelines.";
+        else if(score >= 5) message = "Good effort. This workshop will help solidify these concepts for your clinical practice.";
+        else message = "Welcome! Today's sessions will provide essential updates and practical tools for managing these conditions.";
+        
+        document.getElementById("feedback-msg").innerText = message;
+    }
+
+    loadQuestion();
+</script>
+
+</body>
+</html>
